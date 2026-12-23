@@ -8,7 +8,7 @@ import { RIVALS, aiInput, catchUpFactor } from './ai.js';
 import { makeItemBoxes, makeBoostPads, stepItemBoxes, stepHazards, stepBoostPads } from './items.js';
 
 export const RACE_LAPS = 3;
-export const PLAYER_STYLE = { name: 'YOU', color: '#1e7bff', accent: '#ffffff', number: 1 };
+export const PLAYER_STYLE = { name: 'YOU', color: '#1e7bff', accent: '#ffd23e', number: 1 };
 
 export function makeRace(seed = 1, playerStyle = PLAYER_STYLE) {
   const rng = makeRng(seed);

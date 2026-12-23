@@ -103,7 +103,7 @@ const shots = {};
 
 const track = {
   points: TRACK.points.map((p) => ({
-    x: p.x, y: p.y, angle: p.angle, nx: p.nx, ny: p.ny, width: p.width,
+    x: p.x, y: p.y, angle: p.angle, nx: p.nx, ny: p.ny, width: p.width, curve: p.curve,
   })),
   shortcut: TRACK.shortcut.map((p) => ({ x: p.x, y: p.y })),
   startIndex: TRACK.startIndex,

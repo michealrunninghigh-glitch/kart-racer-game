@@ -107,14 +107,23 @@ function drawItemSlot(ctx, world, viewW, viewH, time) {
     text(ctx, item.icon, 0, 18, player.item === 'triple' ? 30 : 52, '#ffffff', 'center');
     ctx.restore();
     text(ctx, item.name, x + size / 2, y + 104, 17, item.color === '#3a3f4a' ? '#cfe9ff' : item.color, 'center');
-    if (player.itemCount > 1) text(ctx, `×${player.itemCount}`, x + size - 14, y + 44, 24, '#ffd23e', 'right');
+    if (player.itemCount > 1) {
+      ctx.fillStyle = '#ffd23e';
+      ctx.beginPath(); ctx.arc(x + size - 2, y + 34, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#22303e'; ctx.lineWidth = 2.5; ctx.stroke();
+      text(ctx, `×${player.itemCount}`, x + size - 2, y + 41, 18, '#22303e', 'center');
+    }
     text(ctx, 'SPACE to use', x + size / 2, y + 126, 14, '#9fc6e8', 'center');
   } else {
     text(ctx, '?', x + size / 2, y + 84, 54, 'rgba(255,255,255,0.35)', 'center');
     text(ctx, 'grab a ? box', x + size / 2, y + 114, 14, '#9fc6e8', 'center');
   }
-  if (player.shieldT > 0) text(ctx, '🫧 shield up', x + size / 2, y - 12, 19, '#8fe8ff', 'center');
-  if (player.boostT > 0) text(ctx, '🔥 BOOST!', x + size / 2, y - 36, 22, '#ff8c1a', 'center');
+  const statusPill = (label, dy, color, sizePx) => {
+    panel(ctx, x + 4, y + dy - 22, size - 8, 30, 'rgba(16,28,40,0.85)');
+    text(ctx, label, x + size / 2, y + dy, sizePx, color, 'center');
+  };
+  if (player.shieldT > 0) statusPill('🫧 shield up', -12, '#8fe8ff', 18);
+  if (player.boostT > 0) statusPill('🔥 BOOST!', -46, '#ff8c1a', 21);
 }
 
 function drawSpeed(ctx, world, viewW, viewH) {
@@ -232,6 +241,10 @@ export function drawCountdown(ctx, world, viewW, viewH) {
   ctx.fillText('🏮 COMET KART 🏮', cx, 66);
   text(ctx, 'Lantern Harbor Grand Prix — 8 karts · 3 laps · items & drift boost',
     cx, 102, 20, '#cfe9ff', 'center');
+  for (let i = 0; i < 28; i++) {
+    ctx.fillStyle = i % 2 ? '#f7f7f2' : '#14161c';
+    ctx.fillRect(cx - 210 + i * 15, 114, 15, 9);
+  }
 }
 
 export function drawTitle(ctx, world, viewW, viewH, time) {
@@ -265,6 +278,18 @@ export function drawTitle(ctx, world, viewW, viewH, time) {
 export function drawFinish(ctx, world, viewW, viewH, time) {
   ctx.fillStyle = 'rgba(8,24,40,0.58)';
   ctx.fillRect(0, 0, viewW, viewH);
+  // Confetti rain over the podium (deterministic drift, wraps by time).
+  const confCols = ['#ffd23e', '#ff5d8f', '#37c8e8', '#7ac74f', '#ff8c1a', '#ffffff'];
+  for (let i = 0; i < 130; i++) {
+    const fx = ((i * 173) % viewW) + Math.sin(time * 1.7 + i * 2.3) * 14;
+    const fy = ((i * 291 + time * (46 + (i % 5) * 13)) % (viewH + 30)) - 15;
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(time * (1.4 + (i % 4) * 0.5) + i);
+    ctx.fillStyle = confCols[i % confCols.length];
+    ctx.fillRect(-5, -2.4, 10, 4.8);
+    ctx.restore();
+  }
   const cx = viewW / 2;
   const player = world.player;
   const headline = player.rank === 1 ? '🏆 YOU WIN THE GRAND PRIX!'
@@ -283,15 +308,39 @@ export function drawFinish(ctx, world, viewW, viewH, time) {
     if (!step.kart) continue;
     ctx.fillStyle = step.label === '1' ? '#f2c418' : step.label === '2' ? '#c7d2dd' : '#d99a5b';
     roundRect(ctx, step.x - 88, baseY - step.h, 176, step.h, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,30,44,0.45)'; ctx.lineWidth = 3;
+    roundRect(ctx, step.x - 88, baseY - step.h, 176, step.h, 10); ctx.stroke();
+    for (let i = 0; i < 11; i++) {
+      ctx.fillStyle = i % 2 ? '#f7f7f2' : '#14161c';
+      ctx.fillRect(step.x - 88 + i * 16, baseY - 14, 16, 14);
+    }
     text(ctx, step.label, step.x, baseY - step.h / 2 + 22, 56, 'rgba(20,30,44,0.75)', 'center');
     const ghost = { ...step.kart, x: step.x, y: baseY - step.h - 34, angle: -Math.PI / 2, smoke: 0, boostT: 0, shieldT: 0, spinT: 0, isPlayer: false };
     ctx.save();
-    ctx.translate(step.x, baseY - step.h - 34);
-    ctx.scale(1.5, 1.5);
-    ctx.translate(-step.x, -(baseY - step.h - 34));
+    ctx.translate(step.x, baseY - step.h - 40);
+    ctx.scale(1.85, 1.85);
+    ctx.translate(-step.x, -(baseY - step.h - 40));
     drawKart(ctx, ghost, time);
     ctx.restore();
-    text(ctx, step.kart.name, step.x, baseY - step.h - 92, 24,
+    if (step.label === '1') {
+      // Gold trophy floating over the winner.
+      const ty = baseY - step.h - 66 + Math.sin(time * 3) * 4;
+      const tx = tx + 84;
+      ctx.fillStyle = '#ffd23e';
+      ctx.strokeStyle = '#a87b00'; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(tx - 17, ty - 20); ctx.lineTo(tx + 17, ty - 20);
+      ctx.quadraticCurveTo(tx + 15, ty + 6, tx + 4, ty + 10);
+      ctx.lineTo(tx + 4, ty + 18); ctx.lineTo(tx - 4, ty + 18);
+      ctx.lineTo(tx - 4, ty + 10);
+      ctx.quadraticCurveTo(tx - 15, ty + 6, tx - 17, ty - 20);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(tx - 20, ty - 12, 8, Math.PI * 0.4, Math.PI * 1.5); ctx.stroke();
+      ctx.beginPath(); ctx.arc(tx + 20, ty - 12, 8, -Math.PI * 0.5, Math.PI * 0.6); ctx.stroke();
+      ctx.fillRect(tx - 13, ty + 18, 26, 6);
+    }
+    panel(ctx, step.x - 56, baseY - step.h - 126, 112, 34, 'rgba(16,28,40,0.82)');
+    text(ctx, step.kart.name, step.x, baseY - step.h - 102, 24,
       step.kart.isPlayer ? '#ffd23e' : '#ffffff', 'center');
   }
   // Full results table.

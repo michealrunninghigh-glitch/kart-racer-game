@@ -95,18 +95,36 @@ def draw_world(img, shot):
                            (640, 900, 0.15, "#4ba3e8"), (-820, 860, 0.5, "#7ac74f")]:
         poly(d, cam, rot_pts(x, y, ang, [(-52, 0), (40, -17), (62, 0), (40, 17)]),
              fill=hex_rgb(c))
+        poly(d, cam, rot_pts(x, y, ang, [(2, 0), (-30, -26), (-30, 4)]),
+             fill=(244, 234, 210))
+        line(d, cam, rot_pts(x, y, ang, [(2, -30), (2, 8)]), (90, 58, 22), cam.s(3.4))
         cx, cy = cam(x + 6, y)
         r = cam.s(7)
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 243, 196))
     # Sand rim + grass with mown stripes.
-    for inset, color, rad in [(0, (185, 141, 90), 260), (46, (30, 107, 74), 220)]:
+    for inset, color, rad in [(0, (185, 141, 90), 260), (46, (28, 101, 68), 220)]:
         x0, y0 = cam(-1250 + inset, -950 + inset)
         x1, y1 = cam(1450 - inset, 950 - inset)
         d.rounded_rectangle([x0, y0, x1, y1], radius=cam.s(rad), fill=color)
     for x in range(-1250, 1450, 190):
         x0, y0 = cam(x, -950)
         x1, y1 = cam(x + 95, 950)
-        d.rectangle([x0, y0, x1, y1], fill=(255, 255, 255, 13))
+        d.rectangle([x0, y0, x1, y1], fill=(255, 255, 255, 15))
+    for i in range(90):
+        x = -1250 + 70 + (i * 521) % 2560
+        y = -950 + 70 + (i * 887) % 1760
+        cx, cy = cam(x, y)
+        rx, ry = cam.s(52 + (i % 5) * 16), cam.s(26 + (i % 3) * 11)
+        d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry],
+                  fill=(10, 60, 36, 33) if i % 2 else (70, 170, 100, 20))
+    flower = [(255, 210, 62), (255, 143, 179), (255, 255, 255), (255, 179, 71)]
+    for i in range(700):
+        x = -1250 + 56 + (i * 613) % 2588
+        y = -950 + 56 + (i * 977) % 1788
+        cx, cy = cam(x, y)
+        r = cam.s(2.6 if i % 9 == 0 else 1.8)
+        d.ellipse([cx - r, cy - r, cx + r, cy + r],
+                  fill=flower[i % 4] if i % 9 == 0 else (190, 255, 205, 41))
     # Shortcut dirt ribbon + sign.
     sc = TRACK["shortcut"]
     left, right = [], []
@@ -131,7 +149,16 @@ def draw_world(img, shot):
             seg = pts[i:i + 4]
             if len(seg) > 1:
                 line(d, cam, seg, (247, 247, 242), cam.s(15))
-    poly(d, cam, ribbon(0), fill=(74, 80, 100))
+    poly(d, cam, ribbon(0), fill=(63, 70, 92))
+    line(d, cam, [(p["x"], p["y"]) for p in POINTS], (12, 14, 22, 51),
+         cam.s(40), closed=True)
+    for i in range(0, len(POINTS), 2):
+        p = POINTS[i]
+        off = (i * 37) % 81 - 40
+        cx, cy = cam(p["x"] + p["nx"] * off, p["y"] + p["ny"] * off)
+        r = cam.s(2.1)
+        d.ellipse([cx - r, cy - r, cx + r, cy + r],
+                  fill=(255, 255, 255, 18) if i % 4 else (0, 0, 0, 41))
     for side in (1, -1):
         pts = [(p["x"] + p["nx"] * side * (p["width"] / 2 - 5),
                 p["y"] + p["ny"] * side * (p["width"] / 2 - 5)) for p in POINTS]
@@ -172,7 +199,14 @@ def draw_start(d, cam):
             y += cell
     a = (p["x"] + p["nx"] * (half + 26), p["y"] + p["ny"] * (half + 26))
     b = (p["x"] - p["nx"] * (half + 26), p["y"] - p["ny"] * (half + 26))
-    line(d, cam, [a, b], (34, 48, 62), cam.s(13))
+    line(d, cam, [a, b], (34, 48, 62), cam.s(15))
+    for i in range(14):
+        t0 = i / 14
+        gx, gy = a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0
+        seg = rot_pts(gx, gy, p["angle"],
+                      [(0, -5), ((half * 2 + 52) / 14, -5),
+                       ((half * 2 + 52) / 14, 5), (0, 5)])
+        poly(d, cam, seg, fill=(247, 247, 242) if i % 2 else (20, 22, 28))
     for post in (a, b):
         px, py = cam(*post)
         r = cam.s(13)
@@ -200,26 +234,35 @@ def draw_lantern_string(d, cam):
             x = p["x"] + p["nx"] * side * (p["width"] / 2 + 30)
             y = p["y"] + p["ny"] * side * (p["width"] / 2 + 30)
             cx, cy = cam(x, y)
-            halo = cam.s(34)
+            halo = cam.s(27)
             d.ellipse([cx - halo, cy - halo, cx + halo, cy + halo],
-                      fill=(255, 180, 90, 28))
-            rx, ry = cam.s(8.5), cam.s(11)
+                      fill=(255, 180, 90, 24))
+            rx, ry = cam.s(9.5), cam.s(12.5)
             d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry],
                       fill=cols[(i // 7) % len(cols)])
-            rx, ry = cam.s(4), cam.s(6.5)
+            rx, ry = cam.s(4.4), cam.s(7.4)
             d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry],
                       fill=(255, 244, 200))
+            d.rectangle([cx - cam.s(4.5), cy - cam.s(15), cx + cam.s(4.5),
+                         cy - cam.s(11.6)], fill=(90, 58, 22))
+            d.rectangle([cx - cam.s(4.5), cy + cam.s(11.6), cx + cam.s(4.5),
+                         cy + cam.s(15)], fill=(90, 58, 22))
 
 
 def draw_pads_boxes(d, cam, shot):
     for pad in shot["pads"]:
         pts = rot_pts(pad["x"], pad["y"], pad["angle"],
-                      [(-30, -42), (30, -42), (30, 42), (-30, 42)])
-        poly(d, cam, pts, fill=(255, 122, 26))
+                      [(-28, -38), (28, -38), (28, 38), (-28, 38)])
+        poly(d, cam, pts, fill=(24, 20, 34, 184))
+        sp = [cam(x, y) for x, y in pts]
+        d.line(sp + [sp[0]], fill=(255, 140, 26), width=max(2, round(cam.s(4))))
+        inner = rot_pts(pad["x"], pad["y"], pad["angle"],
+                        [(-24, -34), (24, -34), (24, 34), (-24, 34)])
+        poly(d, cam, inner, fill=(255, 122, 26, 107))
         for dx in (-14, 8):
             chev = rot_pts(pad["x"], pad["y"], pad["angle"],
                            [(dx - 10, -24), (dx + 12, 0), (dx - 10, 24)])
-            line(d, cam, chev, (255, 243, 196), cam.s(7))
+            line(d, cam, chev, (255, 243, 196), cam.s(8))
     for box in shot["boxes"]:
         cx, cy = cam(box["x"], box["y"])
         s = cam.s(20)
@@ -255,14 +298,42 @@ def draw_decor(d, cam):
             d.ellipse([cx - r / 2, cy - cam.s(30), cx + r / 2, cy - cam.s(14)],
                       fill=(255, 220, 150))
         else:
-            r = cam.s(23)
-            d.ellipse([cx - r + 6, cy - r + 8, cx + r + 6, cy + r + 8],
-                      fill=(0, 0, 0, 50))
-            d.ellipse([cx - r, cy - r, cx + r, cy + r],
-                      fill=(20, 83, 45) if i % 3 else (27, 107, 58))
-            r2 = cam.s(14)
-            d.ellipse([cx - r2 - 6, cy - r2 - 6, cx + r2 - 6, cy + r2 - 6],
-                      fill=(46, 158, 91))
+            d.ellipse([cx - cam.s(26) + 8, cy - cam.s(11) + 11,
+                       cx + cam.s(26) + 8, cy + cam.s(11) + 11],
+                      fill=(0, 0, 0, 56))
+            d.rectangle([cx - cam.s(3), cy + cam.s(8), cx + cam.s(3),
+                         cy + cam.s(22)], fill=(90, 58, 22))
+            base = (18, 73, 42) if i % 3 else (23, 92, 51)
+            for ox, oy, rr in [(-13, 5, 16), (13, 5, 16), (0, -9, 19), (0, 8, 17)]:
+                r = cam.s(rr)
+                d.ellipse([cx + cam.s(ox) - r, cy + cam.s(oy) - r,
+                           cx + cam.s(ox) + r, cy + cam.s(oy) + r], fill=base)
+            for ox, oy, rr in [(-9, -6, 8.5), (8, -11, 7.5), (1, 2, 8.5)]:
+                r = cam.s(rr)
+                d.ellipse([cx + cam.s(ox) - r, cy + cam.s(oy) - r,
+                           cx + cam.s(ox) + r, cy + cam.s(oy) + r],
+                          fill=(35, 122, 70))
+            for dd in range(5):
+                px = cx + cam.s(-12 + (i * 7 + dd * 11) % 25)
+                py = cy + cam.s(-14 + (i * 5 + dd * 9) % 22)
+                r = cam.s(1.9)
+                d.ellipse([px - r, py - r, px + r, py + r],
+                          fill=(190, 255, 205, 128))
+    # Tyre stacks on corner outsides.
+    for i in range(20, len(POINTS), 44):
+        p = POINTS[i]
+        if abs(p.get("curve", 0)) < 0.004:
+            continue
+        side = -1 if p["curve"] > 0 else 1
+        for s_idx in range(3):
+            q = POINTS[(i + s_idx * 2) % len(POINTS)]
+            x = q["x"] + q["nx"] * side * (q["width"] / 2 + 54)
+            y = q["y"] + q["ny"] * side * (q["width"] / 2 + 54)
+            cx, cy = cam(x, y)
+            for rr, col in [(11, (242, 242, 234) if s_idx % 2 else (217, 59, 59)),
+                            (7, (28, 31, 38)), (3, (74, 80, 100))]:
+                r = cam.s(rr)
+                d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col)
     # Lighthouse at the hairpin.
     hp = POINTS[TRACK["hairpin"]]
     lx, ly = cam(hp["x"] - 190, hp["y"] - 150)
@@ -276,24 +347,53 @@ def draw_decor(d, cam):
     r = cam.s(9)
     d.ellipse([lx - r, ly - cam.s(112) - r, lx + r, ly - cam.s(112) + r],
               fill=(255, 233, 138))
-    # Grandstand.
+    # Grandstand: stepped tiers, two-tone crowd, bunting, flag poles.
     gx, gy = cam(120, 790)
     gw, gh = cam.s(500), cam.s(92)
+    d.rounded_rectangle([gx - gw / 2 + cam.s(2), gy - gh / 2 + cam.s(8),
+                         gx + gw / 2 + cam.s(2), gy + gh / 2 + cam.s(8)],
+                        radius=10, fill=(0, 0, 0, 71))
     d.rounded_rectangle([gx - gw / 2, gy - gh / 2, gx + gw / 2, gy + gh / 2],
-                        radius=10, fill=(51, 64, 79))
-    d.rounded_rectangle([gx - gw / 2, gy - gh / 2, gx + gw / 2, gy - gh / 2 + cam.s(26)],
+                        radius=10, fill=(43, 58, 74))
+    for r_, col in enumerate([(58, 76, 97), (51, 68, 90), (45, 62, 82)]):
+        y0 = gy - cam.s(14) + r_ * cam.s(20)
+        d.rectangle([gx - cam.s(244), y0, gx + cam.s(244), y0 + cam.s(19)],
+                    fill=col)
+        d.rectangle([gx - cam.s(244), y0, gx + cam.s(244), y0 + cam.s(2.4)],
+                    fill=(255, 255, 255, 33))
+    d.rounded_rectangle([gx - gw / 2, gy - gh / 2, gx + gw / 2, gy - gh / 2 + cam.s(27)],
                         radius=8, fill=(255, 210, 62))
     d.text((gx, gy - gh / 2 + cam.s(13)), "* COMET KART GRAND PRIX *",
            font=font(max(13, round(cam.s(19)))), fill=(34, 48, 62), anchor="mm")
     crowd = ["#ff5d8f", "#3e9b4f", "#7a5cff", "#ff8c1a",
              "#12b5a5", "#f2c418", "#e23b3b", "#1e7bff"]
+    skin = [(242, 196, 155), (201, 138, 90), (138, 90, 58), (247, 215, 181)]
     for r_ in range(3):
         for c in range(34):
-            cx = gx - cam.s(232) + c * cam.s(14)
-            cy = gy - cam.s(8) + r_ * cam.s(20)
-            rr = cam.s(5.4)
+            if (c * 7 + r_ * 13) % 17 == 0:
+                continue
+            cx = gx - cam.s(232) + c * cam.s(14) + (r_ % 2) * cam.s(5)
+            cy = gy - cam.s(6) + r_ * cam.s(20)
+            rr = cam.s(5.6)
+            d.pieslice([cx - rr, cy + cam.s(5.5) - rr, cx + rr,
+                        cy + cam.s(5.5) + rr], 180, 360,
+                       fill=hex_rgb(crowd[(r_ * 34 + c * 3) % 8]))
+            rr = cam.s(3.9)
             d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr],
-                      fill=hex_rgb(crowd[(r_ * 34 + c) % 8]))
+                      fill=skin[(c + r_ * 2) % 4])
+    for c in range(25):
+        bx = gx - cam.s(240) + c * cam.s(20)
+        by = gy - cam.s(18)
+        d.polygon([(bx, by), (bx + cam.s(15), by),
+                   (bx + cam.s(7.5), by + cam.s(11))],
+                  fill=hex_rgb(crowd[c % 8]))
+    for side in (-1, 1):
+        fx = gx + side * cam.s(242)
+        d.line([fx, gy - cam.s(44), fx, gy - cam.s(86)],
+               fill=(223, 233, 242), width=max(2, round(cam.s(3.4))))
+        d.polygon([(fx, gy - cam.s(86)), (fx - side * cam.s(34), gy - cam.s(78)),
+                   (fx, gy - cam.s(68))],
+                  fill=(226, 59, 59) if side < 0 else (30, 123, 255))
 
 
 def draw_comet(d, cam, comet):
@@ -312,7 +412,7 @@ def draw_kart(d, cam, kart, scale=1.0, at=None, angle=None):
     ang = kart["angle"] if angle is None else angle
     z = cam.zoom * scale
 
-    ks = 1.24 if at is None else 1.0
+    ks = (1.36 if kart.get("isPlayer") else 1.26) if at is None else 1.0
 
     def P(local):
         return [(W / 2 + (px - cam.x) * cam.zoom if at is None else x + (px - kart["x"]) * scale,
@@ -322,13 +422,22 @@ def draw_kart(d, cam, kart, scale=1.0, at=None, angle=None):
 
     if at is None:
         # Headlight cone + player gold ring, mirroring render.js.
-        d.polygon(P([(24, -7), (128, -34), (128, 34), (24, 7)]),
-                  fill=(255, 236, 170, 52))
+        d.polygon(P([(24, -6), (94, -21), (94, 21), (24, 6)]),
+                  fill=(255, 236, 170, 22))
         if kart.get("isPlayer"):
             cx, cy = P([(0, 4)])[0]
-            rx, ry = 38 * z * ks, 27 * z * ks
+            rx, ry = 40 * z * ks, 28.5 * z * ks
             d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry],
-                      outline=(255, 210, 62), width=max(3, round(4 * z)))
+                      outline=(255, 210, 62), width=max(3, round(4.4 * z)))
+            rx, ry = 45 * z * ks, 32.5 * z * ks
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry],
+                      outline=(255, 255, 255, 217), width=max(2, round(2 * z)))
+        if abs(kart.get("speed", 0)) > 255 or kart.get("boostT", 0) > 0:
+            ln = 20 + abs(kart["speed"]) * 0.11
+            for oy, lw, shrink in [(-19, 3.4, 0), (0, 2.6, 14), (19, 3.4, 6)]:
+                a_, b_ = P([(-30, oy), (-30 - ln + shrink, oy)])
+                d.line([a_, b_], fill=(255, 255, 255, 66),
+                       width=max(2, round(lw * z)))
     if kart.get("smoke", 0) > 0.05 or kart.get("drifting"):
         for side in (-1, 1):
             cx, cy = P([(-22, side * 15)])[0]
@@ -345,28 +454,59 @@ def draw_kart(d, cam, kart, scale=1.0, at=None, angle=None):
     cx, cy = P([(3, 6)])[0]
     d.ellipse([cx - 27 * z, cy - 18 * z, cx + 27 * z, cy + 18 * z],
               fill=(0, 0, 0, 82))
-    for wx, wy in [(15, -17), (15, 17), (-16, -18), (-16, 18)]:
-        d.polygon(P([(wx - 8, wy - 5.5), (wx + 8, wy - 5.5),
-                     (wx + 8, wy + 5.5), (wx - 8, wy + 5.5)]), fill=(20, 22, 28))
-    body = P([(-24, -16), (20, -16), (31, 0), (20, 16), (-24, 16)])
+    for wx, wy, front in [(16, -16, 1), (16, 16, 1), (-16, -18, 0), (-16, 18, 0)]:
+        ww, wh = (15, 10.5) if front else (19, 13.5)
+        d.polygon(P([(wx - ww / 2, wy - wh / 2), (wx + ww / 2, wy - wh / 2),
+                     (wx + ww / 2, wy + wh / 2), (wx - ww / 2, wy + wh / 2)]),
+                  fill=(20, 22, 28))
+        hx2, hy2 = P([(wx, wy)])[0]
+        r = (3 if front else 4) * z
+        d.ellipse([hx2 - r, hy2 - r, hx2 + r, hy2 + r], fill=(199, 210, 221))
+    body = P([(-24, -14), (-4, -17), (14, -13), (26, -6), (33, 0),
+              (26, 6), (14, 13), (-4, 17), (-24, 14), (-26, 0)])
+    if kart.get("isPlayer") and at is None:
+        d.line(body + [body[0]], fill=(255, 255, 255),
+               width=max(3, round(6.5 * z)), joint="curve")
     d.polygon(body, fill=hex_rgb(kart["color"]))
-    d.line(body + [body[0]], fill=(10, 16, 26), width=max(2, round(3 * z)),
+    d.line(body + [body[0]], fill=(10, 16, 26), width=max(2, round(2.8 * z)),
            joint="curve")
-    d.polygon(P([(-24, -5), (16, -5), (16, 5), (-24, 5)]),
+    for side in (-1, 1):
+        pod = P([(-9 + 10.5 * math.cos(t / 8 * math.pi * 2),
+                  side * 11.5 + 4.4 * math.sin(t / 8 * math.pi * 2))
+                 for t in range(8)])
+        d.polygon(pod, fill=(34, 48, 62))
+    d.polygon(P([(-22, -3.4), (20, -3.4), (20, 3.4), (-22, 3.4)]),
               fill=hex_rgb(kart["accent"]))
-    d.polygon(P([(-29, -19), (-21, -19), (-21, 19), (-29, 19)]), fill=(34, 48, 62))
-    # Seat, driver helmet + visor, number roundel.
-    d.polygon(P([(-14, -11), (6, -11), (6, 11), (-14, 11)]), fill=(34, 48, 62))
-    hx, hy = P([(-3, 0)])[0]
-    r = 9.5 * z
+    d.polygon(P([(25, -15), (31.5, -15), (31.5, 15), (25, 15)]),
+              fill=(34, 48, 62))
+    for side in (-1, 1):
+        ex, ey = P([(-26, side * 7)])[0]
+        r = 3.1 * z
+        d.ellipse([ex - r, ey - r, ex + r, ey + r], fill=(154, 165, 177))
+    d.polygon(P([(-31, -19), (-23.5, -19), (-23.5, 19), (-31, 19)]),
+              fill=(34, 48, 62))
+    for y0, y1 in [(-19, -13), (13, 19)]:
+        d.polygon(P([(-31, y0), (-23.5, y0), (-23.5, y1), (-31, y1)]),
+                  fill=hex_rgb(kart["accent"]))
+    # Seat, arms, steering wheel, striped helmet, number roundel.
+    d.polygon(P([(-15, -11.5), (6, -11.5), (6, 11.5), (-15, 11.5)]),
+              fill=(34, 48, 62))
+    for side in (-1, 1):
+        a_, b_ = P([(-4, side * 8), (7, side * 4.5)])
+        d.line([a_, b_], fill=hex_rgb(kart["accent"]),
+               width=max(2, round(4.4 * z)))
+    hx, hy = P([(-4, 0)])[0]
+    r = 10.4 * z
     d.ellipse([hx - r, hy - r, hx + r, hy + r], fill=hex_rgb(kart["accent"]))
-    r = 8.6 * z
+    r = 9.4 * z
     d.ellipse([hx - r, hy - r, hx + r, hy + r], fill=hex_rgb(kart["color"]))
-    vx, vy = P([(2.5, 0)])[0]
-    d.ellipse([vx - 4.6 * z, vy - 6.4 * z, vx + 4.6 * z, vy + 6.4 * z],
+    d.polygon(P([(-13.2, -1.9), (5.2, -1.9), (5.2, 1.9), (-13.2, 1.9)]),
+              fill=hex_rgb(kart["accent"]))
+    vx, vy = P([(2.2, 0)])[0]
+    d.ellipse([vx - 4.0 * z, vy - 5.6 * z, vx + 4.0 * z, vy + 5.6 * z],
               fill=(191, 233, 255))
-    nx, ny = P([(19, 0)])[0]
-    r = 7.6 * z
+    nx, ny = P([(20, 0)])[0]
+    r = 7.4 * z
     d.ellipse([nx - r, ny - r, nx + r, ny + r], fill=(255, 255, 255))
     d.text((nx, ny), str(kart["number"]), font=font(max(10, round(11 * z))),
            fill=(34, 48, 62), anchor="mm")
@@ -377,13 +517,13 @@ def draw_kart(d, cam, kart, scale=1.0, at=None, angle=None):
                   outline=(190, 245, 255), width=3)
     if kart.get("isPlayer") and at is None:
         cx, cy = P([(0, 0)])[0]
-        d.polygon([(cx, cy - 44 * z), (cx - 10 * z, cy - 58 * z),
-                   (cx + 10 * z, cy - 58 * z)], fill=(255, 210, 62),
+        d.polygon([(cx, cy - 40 * z), (cx - 10 * z, cy - 54 * z),
+                   (cx + 10 * z, cy - 54 * z)], fill=(255, 210, 62),
                   outline=(34, 48, 62), width=2)
-        d.rounded_rectangle([cx - 27 * z, cy - 86 * z, cx + 27 * z, cy - 58 * z],
+        d.rounded_rectangle([cx - 28 * z, cy - 82 * z, cx + 28 * z, cy - 54 * z],
                             radius=round(9 * z), fill=(255, 210, 62),
                             outline=(34, 48, 62), width=2)
-        d.text((cx, cy - 72 * z), "YOU", font=font(max(13, round(19 * z))),
+        d.text((cx, cy - 68 * z), "YOU", font=font(max(13, round(19 * z))),
                fill=(34, 48, 62), anchor="mm")
 
 
@@ -470,13 +610,16 @@ def draw_item_slot(d, player):
            fill=(159, 198, 232), anchor="mm")
     if player["item"]:
         icon, name, color = ITEM_LABEL[player["item"]]
-        d.text((x + size / 2, y + 58), icon, font=font(23 if len(icon) > 6 else 32),
+        d.text((x + size / 2, y + 58), icon, font=font(23 if len(icon) > 6 else 29),
                fill=color, anchor="mm")
         d.text((x + size / 2, y + 94), name, font=font(17), fill=color,
                anchor="mm")
         if player["itemCount"] > 1:
-            d.text((x + size - 10, y + 30), f"x{player['itemCount']}",
-                   font=font(20), fill=(255, 210, 62), anchor="ra")
+            bx, by = x + size - 2, y + 34
+            d.ellipse([bx - 16, by - 16, bx + 16, by + 16],
+                      fill=(255, 210, 62), outline=(34, 48, 62), width=2)
+            d.text((bx, by), f"x{player['itemCount']}", font=font(19),
+                   fill=(34, 48, 62), anchor="mm")
         d.text((x + size / 2, y + 118), "SPACE to use", font=font(14),
                fill=(159, 198, 232), anchor="mm")
     else:
@@ -552,11 +695,24 @@ def draw_countdown(d, shot):
            "Lantern Harbor Grand Prix - 8 karts, 3 laps, items & drift boost",
            font=font(20), fill=(207, 233, 255), anchor="mm",
            stroke_width=4, stroke_fill=(34, 48, 62))
+    for i in range(28):
+        d.rectangle([cx - 210 + i * 15, 114, cx - 195 + i * 15, 123],
+                    fill=(247, 247, 242) if i % 2 else (20, 22, 28))
 
 
 def draw_finish(img, shot):
     d = ImageDraw.Draw(img, "RGBA")
     d.rectangle([0, 0, W, H], fill=(8, 24, 40, 148))
+    conf = [(255, 210, 62), (255, 93, 143), (55, 200, 232),
+            (122, 199, 79), (255, 140, 26), (255, 255, 255)]
+    for i in range(130):
+        fx = (i * 173) % W + math.sin(12.5 * 1.7 + i * 2.3) * 14
+        fy = (i * 291 + 12.5 * (46 + (i % 5) * 13)) % (H + 30) - 15
+        ang = 12.5 * (1.4 + (i % 4) * 0.5) + i
+        pts = [(fx + dx * math.cos(ang) - dy * math.sin(ang),
+                fy + dx * math.sin(ang) + dy * math.cos(ang))
+               for dx, dy in [(-5, -2.4), (5, -2.4), (5, 2.4), (-5, 2.4)]]
+        d.polygon(pts, fill=conf[i % 6])
     karts = {k["name"]: k for k in shot["karts"]}
     player = next(k for k in shot["karts"] if k["isPlayer"])
     cx = W // 2
@@ -576,14 +732,31 @@ def draw_finish(img, shot):
     cam = Cam(shot["cam"])
     for kart, sx, hgt, label, color in steps:
         d.rounded_rectangle([sx - 88, base_y - hgt, sx + 88, base_y],
-                            radius=10, fill=color)
+                            radius=10, fill=color, outline=(20, 30, 44, 115),
+                            width=3)
+        for i in range(11):
+            d.rectangle([sx - 88 + i * 16, base_y - 14, sx - 72 + i * 16, base_y],
+                        fill=(247, 247, 242) if i % 2 else (20, 22, 28))
         d.text((sx, base_y - hgt / 2), label, font=font(56),
                fill=(20, 30, 44, 190), anchor="mm")
         ghost = dict(kart, smoke=0, boostT=0, shieldT=0, spinT=0,
                      drifting=False, isPlayer=False)
-        draw_kart(d, cam, ghost, scale=1.5, at=(sx, base_y - hgt - 34),
+        draw_kart(d, cam, ghost, scale=1.85, at=(sx, base_y - hgt - 40),
                   angle=-math.pi / 2)
-        d.text((sx, base_y - hgt - 92), kart["name"], font=font(24),
+        if label == "1":
+            tx, ty = sx + 84, base_y - hgt - 66
+            d.polygon([(tx - 17, ty - 20), (tx + 17, ty - 20),
+                       (tx + 12, ty + 4), (tx + 4, ty + 10), (tx + 4, ty + 18),
+                       (tx - 4, ty + 18), (tx - 4, ty + 10), (tx - 12, ty + 4)],
+                      fill=(255, 210, 62), outline=(168, 123, 0), width=2)
+            d.arc([tx - 28, ty - 20, tx - 12, ty - 4], 90, 270,
+                  fill=(168, 123, 0), width=3)
+            d.arc([tx + 12, ty - 20, tx + 28, ty - 4], 270, 90,
+                  fill=(168, 123, 0), width=3)
+            d.rectangle([tx - 13, ty + 18, tx + 13, ty + 24],
+                        fill=(255, 210, 62), outline=(168, 123, 0), width=2)
+        panel(d, sx - 56, base_y - hgt - 126, 112, 34, fill=(16, 28, 40, 209))
+        d.text((sx, base_y - hgt - 109), kart["name"], font=font(24),
                fill=(255, 210, 62) if kart["isPlayer"] else (255, 255, 255),
                anchor="mm")
     table_w, table_x, table_y = 560, cx - 280, H * 0.495

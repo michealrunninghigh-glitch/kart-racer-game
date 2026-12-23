@@ -117,6 +117,16 @@ function drawHarbour(ctx, time) {
     ctx.beginPath();
     ctx.moveTo(-52, 0); ctx.lineTo(40, -17); ctx.lineTo(62, 0); ctx.lineTo(40, 17); ctx.lineTo(-52, 0);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-56, -8); ctx.lineTo(-96, -16);
+    ctx.moveTo(-56, 8); ctx.lineTo(-96, 16); ctx.stroke();
+    ctx.fillStyle = '#f4ead2';
+    ctx.beginPath();
+    ctx.moveTo(2, 0); ctx.lineTo(-30, -26); ctx.lineTo(-30, 4);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#5a3a16'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(2, -30); ctx.lineTo(2, 8); ctx.stroke();
     ctx.fillStyle = '#fff3c4';
     ctx.beginPath(); ctx.arc(6, 0, 7, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
@@ -128,7 +138,7 @@ function drawGround(ctx) {
   ctx.fillStyle = '#b98d5a';
   roundRect(ctx, WORLD.minX, WORLD.minY, WORLD.maxX - WORLD.minX, WORLD.maxY - WORLD.minY, 260);
   ctx.fill();
-  ctx.fillStyle = '#1e6b4a';
+  ctx.fillStyle = '#1c6544';
   roundRect(ctx, WORLD.minX + 46, WORLD.minY + 46, WORLD.maxX - WORLD.minX - 92, WORLD.maxY - WORLD.minY - 92, 220);
   ctx.fill();
   // Mown stripes on the infield.
@@ -136,8 +146,23 @@ function drawGround(ctx) {
   ctx.beginPath();
   roundRect(ctx, WORLD.minX + 46, WORLD.minY + 46, WORLD.maxX - WORLD.minX - 92, WORLD.maxY - WORLD.minY - 92, 220);
   ctx.clip();
-  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
   for (let x = WORLD.minX; x < WORLD.maxX; x += 190) ctx.fillRect(x, WORLD.minY, 95, WORLD.maxY - WORLD.minY);
+  // Deterministic grass texture: tone patches, speckles, tiny flowers.
+  // Painted before the track ribbon, so the road covers anything under it.
+  for (let i = 0; i < 90; i++) {
+    const x = WORLD.minX + 70 + ((i * 521) % 2560);
+    const y = WORLD.minY + 70 + ((i * 887) % 1760);
+    ctx.fillStyle = i % 2 ? 'rgba(10,60,36,0.13)' : 'rgba(70,170,100,0.08)';
+    ctx.beginPath(); ctx.ellipse(x, y, 52 + (i % 5) * 16, 26 + (i % 3) * 11, i * 0.7, 0, Math.PI * 2); ctx.fill();
+  }
+  const flower = ['#ffd23e', '#ff8fb3', '#ffffff', '#ffb347'];
+  for (let i = 0; i < 700; i++) {
+    const x = WORLD.minX + 56 + ((i * 613) % 2588);
+    const y = WORLD.minY + 56 + ((i * 977) % 1788);
+    ctx.fillStyle = i % 9 === 0 ? flower[i % 4] : 'rgba(190,255,205,0.16)';
+    ctx.beginPath(); ctx.arc(x, y, i % 9 === 0 ? 2.6 : 1.8, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -187,9 +212,27 @@ function drawTrack(ctx, time) {
   }
   ctx.restore();
   ctx.setLineDash([]);
-  // Asphalt with a subtle centre wear line and edge lines.
-  ctx.fillStyle = '#4a5064';
+  // Asphalt: darker than the grass so karts and kerbs pop, with a rubbered
+  // racing line and speckle texture instead of one flat fill.
+  ctx.fillStyle = '#3f465c';
   ctx.fill(ribbons.asphalt);
+  ctx.save();
+  ctx.clip(ribbons.asphalt);
+  ctx.strokeStyle = 'rgba(12,14,22,0.20)';
+  ctx.lineWidth = 40;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  TRACK.points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+  ctx.closePath(); ctx.stroke();
+  for (let i = 0; i < TRACK.count; i += 2) {
+    const p = TRACK.points[i];
+    const off = ((i * 37) % 81) - 40;
+    ctx.fillStyle = i % 4 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.16)';
+    ctx.beginPath();
+    ctx.arc(p.x + p.nx * off, p.y + p.ny * off, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
   ctx.strokeStyle = 'rgba(255,255,255,0.75)';
   ctx.lineWidth = 4;
   for (const side of [1, -1]) {
@@ -225,15 +268,18 @@ function drawLanternString(ctx, time) {
       const x = p.x + p.nx * side * (p.width / 2 + 30);
       const y = p.y + p.ny * side * (p.width / 2 + 30);
       const glow = 0.65 + Math.sin(time * 2.6 + i * 1.3 + side) * 0.35;
-      const halo = ctx.createRadialGradient(x, y, 2, x, y, 34);
-      halo.addColorStop(0, `rgba(255,180,90,${0.5 * glow})`);
+      const halo = ctx.createRadialGradient(x, y, 2, x, y, 27);
+      halo.addColorStop(0, `rgba(255,180,90,${0.42 * glow})`);
       halo.addColorStop(1, 'rgba(255,180,90,0)');
       ctx.fillStyle = halo;
-      ctx.beginPath(); ctx.arc(x, y, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 27, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = cols[((i / 7) | 0) % cols.length];
-      ctx.beginPath(); ctx.ellipse(x, y, 8.5, 11, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x, y, 9.5, 12.5, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,244,200,0.95)';
-      ctx.beginPath(); ctx.ellipse(x, y, 4, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x, y, 4.4, 7.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5a3a16';
+      ctx.fillRect(x - 4.5, y - 15, 9, 3.4);
+      ctx.fillRect(x - 4.5, y + 11.6, 9, 3.4);
     }
   }
 }
@@ -255,8 +301,17 @@ function drawStartLine(ctx) {
   const a = { x: p.x + p.nx * (half + 26), y: p.y + p.ny * (half + 26) };
   const b = { x: p.x - p.nx * (half + 26), y: p.y - p.ny * (half + 26) };
   ctx.strokeStyle = '#22303e';
-  ctx.lineWidth = 13;
+  ctx.lineWidth = 15;
   ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  // Chequered trim along the gantry beam.
+  for (let i = 0; i < 14; i++) {
+    const t0 = i / 14;
+    const x = a.x + (b.x - a.x) * t0, y = a.y + (b.y - a.y) * t0;
+    ctx.fillStyle = i % 2 ? '#f7f7f2' : '#14161c';
+    ctx.save(); ctx.translate(x, y); ctx.rotate(p.angle);
+    ctx.fillRect(0, -5, (half * 2 + 52) / 14, 10);
+    ctx.restore();
+  }
   // Lanterns on the gantry posts; the circuit name lives on the minimap,
   // title and results, so no banner ever covers the grid or the HUD.
   for (const post of [a, b]) {
@@ -289,10 +344,15 @@ function drawBoostPads(ctx, world, time) {
     ctx.translate(pad.x, pad.y);
     ctx.rotate(pad.angle);
     const pulse = 0.75 + Math.sin(time * 6) * 0.25;
-    ctx.fillStyle = `rgba(255,122,26,${0.85 * pulse})`;
-    roundRect(ctx, -30, -42, 60, 84, 9); ctx.fill();
+    ctx.fillStyle = 'rgba(24,20,34,0.72)';
+    roundRect(ctx, -28, -38, 56, 76, 9); ctx.fill();
+    ctx.strokeStyle = `rgba(255,140,26,${pulse})`;
+    ctx.lineWidth = 4;
+    roundRect(ctx, -28, -38, 56, 76, 9); ctx.stroke();
+    ctx.fillStyle = `rgba(255,122,26,${0.42 * pulse})`;
+    roundRect(ctx, -24, -34, 48, 68, 7); ctx.fill();
     ctx.strokeStyle = '#fff3c4';
-    ctx.lineWidth = 7;
+    ctx.lineWidth = 8;
     ctx.lineCap = 'round';
     for (const dx of [-14, 8]) {
       ctx.beginPath();
@@ -370,12 +430,43 @@ function drawDecor(ctx, time) {
       ctx.fillStyle = 'rgba(255,220,150,0.9)';
       ctx.beginPath(); ctx.ellipse(x, y - 22, 5, 8, 0, 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.fillStyle = 'rgba(0,0,0,0.2)';
-      ctx.beginPath(); ctx.ellipse(x + 7, y + 9, 24, 10, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = i % 3 ? '#14532d' : '#1b6b3a';
-      ctx.beginPath(); ctx.arc(x, y, 23, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#2e9e5b';
-      ctx.beginPath(); ctx.arc(x - 7, y - 7, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath(); ctx.ellipse(x + 8, y + 11, 26, 11, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5a3a16';
+      ctx.fillRect(x - 3, y + 8, 6, 14);
+      ctx.fillStyle = i % 3 ? '#12492a' : '#175c33';
+      for (const [ox, oy, rr] of [[-13, 5, 16], [13, 5, 16], [0, -9, 19], [0, 8, 17]]) {
+        ctx.beginPath(); ctx.arc(x + ox, y + oy, rr, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#237a46';
+      for (const [ox, oy, rr] of [[-9, -6, 8.5], [8, -11, 7.5], [1, 2, 8.5]]) {
+        ctx.beginPath(); ctx.arc(x + ox, y + oy, rr, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(190,255,205,0.5)';
+      for (let d = 0; d < 5; d++) {
+        ctx.beginPath();
+        ctx.arc(x - 12 + ((i * 7 + d * 11) % 25), y - 14 + ((i * 5 + d * 9) % 22), 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  // Tyre stacks on corner outsides: instant "racetrack" read.
+  for (let i = 20; i < TRACK.count; i += 44) {
+    const p = TRACK.points[i];
+    if (Math.abs(p.curve) < 0.004) continue;
+    const side = p.curve > 0 ? -1 : 1;
+    for (let sIdx = 0; sIdx < 3; sIdx++) {
+      const q = TRACK.points[(i + sIdx * 2) % TRACK.count];
+      const x = q.x + q.nx * side * (q.width / 2 + 54);
+      const y = q.y + q.ny * side * (q.width / 2 + 54);
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.beginPath(); ctx.ellipse(x + 3, y + 5, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = sIdx % 2 ? '#f2f2ea' : '#d93b3b';
+      ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1c1f26';
+      ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4a5064';
+      ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
     }
   }
   // Lighthouse on the hairpin point, beam sweeping the harbour.
@@ -402,26 +493,58 @@ function drawDecor(ctx, time) {
   ctx.fillStyle = '#ffe98a';
   ctx.beginPath(); ctx.arc(0, -112, 9, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  // Grandstand along the start straight, full of coloured dots.
+  // Grandstand along the start straight: stepped tiers, two-tone crowd
+  // (head + shirt), bunting and flag poles — a stand, not a dot matrix.
   ctx.save();
   ctx.translate(120, 790);
-  ctx.fillStyle = '#33404f';
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  roundRect(ctx, -252, -38, 508, 92, 12); ctx.fill();
+  ctx.fillStyle = '#2b3a4a';
   roundRect(ctx, -250, -46, 500, 92, 12); ctx.fill();
+  const tierCols = ['#3a4c61', '#33445a', '#2d3e52'];
+  for (let r = 0; r < 3; r++) {
+    ctx.fillStyle = tierCols[r];
+    ctx.fillRect(-244, -14 + r * 20, 488, 19);
+    ctx.fillStyle = 'rgba(255,255,255,0.13)';
+    ctx.fillRect(-244, -14 + r * 20, 488, 2.4);
+  }
   ctx.fillStyle = '#ffd23e';
-  roundRect(ctx, -250, -46, 500, 26, 10); ctx.fill();
+  roundRect(ctx, -250, -46, 500, 27, 10); ctx.fill();
   ctx.fillStyle = '#22303e';
   ctx.font = 'bold 21px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('★ COMET KART GRAND PRIX ★', 0, -26);
   const crowd = ['#ff5d8f', '#3e9b4f', '#7a5cff', '#ff8c1a', '#12b5a5', '#f2c418', '#e23b3b', '#1e7bff'];
+  const skin = ['#f2c49b', '#c98a5a', '#8a5a3a', '#f7d7b5'];
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 34; c++) {
-      ctx.fillStyle = crowd[(r * 34 + c) % crowd.length];
-      const bounce = Math.abs(Math.sin(time * 3 + c * 0.8 + r)) * 3;
-      ctx.beginPath();
-      ctx.arc(-232 + c * 14, -8 + r * 20 - bounce, 5.4, 0, Math.PI * 2);
-      ctx.fill();
+      if ((c * 7 + r * 13) % 17 === 0) continue; // a few empty seats
+      const cx = -232 + c * 14 + (r % 2) * 5;
+      const bounce = Math.abs(Math.sin(time * 3 + c * 0.8 + r)) * 2.6;
+      const cy = -6 + r * 20 - bounce;
+      ctx.fillStyle = crowd[(r * 34 + c * 3) % crowd.length];
+      ctx.beginPath(); ctx.arc(cx, cy + 5.5, 5.6, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = skin[(c + r * 2) % skin.length];
+      ctx.beginPath(); ctx.arc(cx, cy, 3.9, 0, Math.PI * 2); ctx.fill();
     }
+  }
+  // Bunting under the banner + flags on both ends.
+  for (let c = 0; c < 25; c++) {
+    ctx.fillStyle = crowd[c % crowd.length];
+    const bx = -240 + c * 20;
+    ctx.beginPath();
+    ctx.moveTo(bx, -18); ctx.lineTo(bx + 15, -18); ctx.lineTo(bx + 7.5, -7);
+    ctx.closePath(); ctx.fill();
+  }
+  for (const side of [-1, 1]) {
+    ctx.strokeStyle = '#dfe9f2'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(side * 242, -44); ctx.lineTo(side * 242, -86); ctx.stroke();
+    ctx.fillStyle = side < 0 ? '#e23b3b' : '#1e7bff';
+    ctx.beginPath();
+    ctx.moveTo(side * 242, -86);
+    ctx.lineTo(side * 242 - side * 34, -78 + Math.sin(time * 5 + side) * 2.4);
+    ctx.lineTo(side * 242, -68);
+    ctx.closePath(); ctx.fill();
   }
   ctx.restore();
 }
@@ -452,23 +575,43 @@ function drawComet(ctx, comet, time) {
 export function drawKart(ctx, kart, time) {
   ctx.save();
   ctx.translate(kart.x, kart.y);
-  ctx.scale(1.24, 1.24);
+  const ks = kart.isPlayer ? 1.36 : 1.26;
+  ctx.scale(ks, ks);
   // Headlight cone: dusk racing reads instantly, direction is obvious.
   ctx.save();
   ctx.rotate(kart.angle);
-  const beam = ctx.createLinearGradient(24, 0, 128, 0);
-  beam.addColorStop(0, 'rgba(255,236,170,0.34)');
+  const beam = ctx.createLinearGradient(24, 0, 108, 0);
+  beam.addColorStop(0, 'rgba(255,236,170,0.13)');
   beam.addColorStop(1, 'rgba(255,236,170,0)');
   ctx.fillStyle = beam;
   ctx.beginPath();
-  ctx.moveTo(24, -7); ctx.lineTo(128, -34); ctx.lineTo(128, 34); ctx.lineTo(24, 7);
+  ctx.moveTo(24, -6); ctx.lineTo(94, -21); ctx.lineTo(94, 21); ctx.lineTo(24, 6);
   ctx.closePath(); ctx.fill();
   ctx.restore();
   if (kart.isPlayer) {
-    // Gold ring under the player kart, pulsing so it is never lost.
-    ctx.strokeStyle = `rgba(255,210,62,${0.75 + Math.sin(time * 5) * 0.25})`;
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(0, 4, 38, 27, 0, 0, Math.PI * 2); ctx.stroke();
+    // Double gold ring under the player kart, pulsing so it is never lost.
+    ctx.strokeStyle = `rgba(255,210,62,${0.8 + Math.sin(time * 5) * 0.2})`;
+    ctx.lineWidth = 4.4;
+    ctx.beginPath(); ctx.ellipse(0, 4, 40, 28.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, 4, 45, 32.5, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  // Speed streaks trailing fast karts: motion you can see in a still.
+  if (Math.abs(kart.speed) > 255 || kart.boostT > 0) {
+    ctx.save();
+    ctx.rotate(kart.angle);
+    const len = 20 + Math.abs(kart.speed) * 0.11;
+    ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+    ctx.lineCap = 'round';
+    for (const [oy, lw, shrink] of [[-19, 3.4, 0], [0, 2.6, 14], [19, 3.4, 6]]) {
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(-30, oy);
+      ctx.lineTo(-30 - len + shrink, oy);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
   // Drift smoke and boost flames sit under the body.
   if (kart.smoke > 0.05 || kart.drifting) {
@@ -499,49 +642,92 @@ export function drawKart(ctx, kart, time) {
   ctx.rotate(kart.angle);
   ctx.fillStyle = 'rgba(0,0,0,0.32)';
   ctx.beginPath(); ctx.ellipse(3, 6, 27, 18, 0, 0, Math.PI * 2); ctx.fill();
-  // Wheels; front pair shows the steering lock.
+  // Wheels: small fronts showing steering lock, fat rears.
   ctx.fillStyle = '#14161c';
-  for (const [wx, wy, front] of [[15, -17, 1], [15, 17, 1], [-16, -18, 0], [-16, 18, 0]]) {
+  for (const [wx, wy, front] of [[16, -16, 1], [16, 16, 1], [-16, -18, 0], [-16, 18, 0]]) {
     ctx.save();
     ctx.translate(wx, wy);
     if (front) ctx.rotate(kart.steerVis * 0.42);
-    roundRect(ctx, -8, -5.5, 16, 11, 4); ctx.fill();
-    ctx.fillStyle = '#9aa5b1';
-    ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+    const ww = front ? 15 : 19, wh = front ? 10.5 : 13.5;
+    roundRect(ctx, -ww / 2, -wh / 2, ww, wh, 4.5); ctx.fill();
+    ctx.fillStyle = '#c7d2dd';
+    ctx.beginPath(); ctx.arc(0, 0, front ? 3 : 4, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#14161c';
     ctx.restore();
   }
-  // Body shell with accent stripe and nose cone, dark outline for pop.
+  // Tapered body shell: pointed nose, wide hips — a kart silhouette, not a
+  // rectangle. Player gets a white keyline under the dark outline.
+  const bodyPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(-24, -14);
+    ctx.quadraticCurveTo(-26, 0, -24, 14);
+    ctx.lineTo(-4, 17);
+    ctx.quadraticCurveTo(16, 15, 26, 6);
+    ctx.quadraticCurveTo(34, 0, 26, -6);
+    ctx.quadraticCurveTo(16, -15, -4, -17);
+    ctx.closePath();
+  };
+  if (kart.isPlayer) {
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 6.5;
+    bodyPath(); ctx.stroke();
+  }
   ctx.fillStyle = kart.color;
-  roundRect(ctx, -24, -16, 48, 32, 11); ctx.fill();
-  ctx.strokeStyle = 'rgba(10,16,26,0.85)';
-  ctx.lineWidth = 3;
-  roundRect(ctx, -24, -16, 48, 32, 11); ctx.stroke();
-  ctx.fillStyle = kart.accent;
-  roundRect(ctx, -24, -5, 40, 10, 5); ctx.fill();
-  ctx.fillStyle = kart.color;
-  ctx.beginPath();
-  ctx.moveTo(16, -11); ctx.lineTo(31, 0); ctx.lineTo(16, 11);
-  ctx.closePath(); ctx.fill();
-  // Spoiler.
+  bodyPath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(10,16,26,0.9)';
+  ctx.lineWidth = 2.8;
+  bodyPath(); ctx.stroke();
+  // Side pods in the accent colour + centre stripe to the nose.
   ctx.fillStyle = '#22303e';
-  roundRect(ctx, -29, -19, 8, 38, 3); ctx.fill();
-  // Seat and driver: suit, arms to the wheel, helmet with visor.
-  ctx.fillStyle = '#22303e';
-  roundRect(ctx, -14, -11, 20, 22, 7); ctx.fill();
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(-9, side * 11.5, 10.5, 4.4, side * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.fillStyle = kart.accent;
-  ctx.beginPath(); ctx.arc(-3, 0, 9.5, 0, Math.PI * 2); ctx.fill();
+  roundRect(ctx, -22, -3.4, 42, 6.8, 3.4); ctx.fill();
+  // Front wing and exhausts.
+  ctx.fillStyle = '#22303e';
+  roundRect(ctx, 25, -15, 6.5, 30, 3); ctx.fill();
+  ctx.fillStyle = '#9aa5b1';
+  for (const side of [-1, 1]) {
+    ctx.beginPath(); ctx.arc(-26, side * 7, 3.1, 0, Math.PI * 2); ctx.fill();
+  }
+  // Spoiler on two struts.
+  ctx.fillStyle = '#22303e';
+  ctx.fillRect(-27, -13, 5, 5);
+  ctx.fillRect(-27, 8, 5, 5);
+  roundRect(ctx, -31, -19, 7.5, 38, 3); ctx.fill();
+  ctx.fillStyle = kart.accent;
+  roundRect(ctx, -31, -19, 7.5, 6, 3); ctx.fill();
+  roundRect(ctx, -31, 13, 7.5, 6, 3); ctx.fill();
+  // Seat, steering wheel, driver arms and a bigger striped helmet.
+  ctx.fillStyle = '#22303e';
+  roundRect(ctx, -15, -11.5, 21, 23, 7); ctx.fill();
+  ctx.strokeStyle = kart.accent;
+  ctx.lineWidth = 4.4;
+  ctx.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(-4, side * 8);
+    ctx.lineTo(7, side * 4.5);
+    ctx.stroke();
+  }
+  ctx.fillStyle = kart.accent;
+  ctx.beginPath(); ctx.arc(-4, 0, 10.4, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = kart.color;
-  ctx.beginPath(); ctx.arc(-3, 0, 8.6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-4, 0, 9.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = kart.accent;
+  ctx.fillRect(-13.2, -1.9, 18.4, 3.8);
   ctx.fillStyle = '#bfe9ff';
-  ctx.beginPath(); ctx.ellipse(2.5, 0, 4.6, 6.4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(2.2, 0, 4.0, 5.6, 0, 0, Math.PI * 2); ctx.fill();
   // Racing number on the nose.
   ctx.fillStyle = '#ffffff';
-  ctx.beginPath(); ctx.arc(19, 0, 7.6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(20, 0, 7.4, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#22303e';
   ctx.font = 'bold 10.5px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(String(kart.number), 19, 3.6);
+  ctx.fillText(String(kart.number), 20, 3.6);
   ctx.restore();
 
   // Shield bubble and spin stars float above the kart, unrotated.
@@ -575,16 +761,16 @@ export function drawKart(ctx, kart, time) {
     ctx.strokeStyle = '#22303e';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(kart.x, kart.y - 44 + bob);
-    ctx.lineTo(kart.x - 10, kart.y - 58 + bob);
-    ctx.lineTo(kart.x + 10, kart.y - 58 + bob);
+    ctx.moveTo(kart.x, kart.y - 40 + bob);
+    ctx.lineTo(kart.x - 10, kart.y - 54 + bob);
+    ctx.lineTo(kart.x + 10, kart.y - 54 + bob);
     ctx.closePath(); ctx.fill(); ctx.stroke();
-    roundRect(ctx, kart.x - 27, kart.y - 86 + bob, 54, 28, 9);
+    roundRect(ctx, kart.x - 28, kart.y - 82 + bob, 56, 28, 9);
     ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#22303e';
     ctx.font = 'bold 19px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('YOU', kart.x, kart.y - 66 + bob);
+    ctx.fillText('YOU', kart.x, kart.y - 62 + bob);
   }
 }
 
