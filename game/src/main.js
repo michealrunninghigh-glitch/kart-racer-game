@@ -151,7 +151,7 @@ function draw() {
     drawHud(ctx, world, viewW, viewH, clock, audio.muted);
     drawTitle(ctx, world, viewW, viewH, clock);
   } else if (screen === 'countdown') {
-    drawHud(ctx, world, viewW, viewH, clock, audio.muted);
+    drawHud(ctx, world, viewW, viewH, clock, audio.muted, { minimap: false });
     drawCountdown(ctx, world, viewW, viewH);
   } else if (screen === 'racing') {
     drawHud(ctx, world, viewW, viewH, clock, audio.muted);
@@ -182,7 +182,7 @@ function stageShot(name) {
     world.countdownT = 1.2; // two red lights lit, grid full, gantry overhead
     cam.x = world.player.x + 120;
     cam.y = world.player.y - 30;
-    cam.zoom = Math.min(viewW / 1180, viewH / 760) * 1.02;
+    cam.zoom = Math.min(viewW / 1010, viewH / 650) * 1.02;
   } else if (name === 'race') {
     startRacing(world);
     screen = 'racing';
@@ -196,7 +196,7 @@ function stageShot(name) {
     world.bannerT = 1.2;
     updateRanks(world);
     cam.x = world.player.x; cam.y = world.player.y;
-    cam.zoom = Math.min(viewW / 1180, viewH / 760) * 0.98;
+    cam.zoom = Math.min(viewW / 1010, viewH / 650) * 0.98;
   } else if (name === 'item') {
     startRacing(world);
     screen = 'racing';
@@ -226,7 +226,7 @@ function stageShot(name) {
     });
     updateRanks(world);
     cam.x = p.x + 40; cam.y = p.y - 30;
-    cam.zoom = Math.min(viewW / 1180, viewH / 760) * 0.98;
+    cam.zoom = Math.min(viewW / 1010, viewH / 650) * 0.98;
   } else if (name === 'finish') {
     startRacing(world);
     screen = 'racing';
@@ -236,12 +236,12 @@ function stageShot(name) {
     world.phase = 'finished';
     screen = 'finished';
     cam.x = world.player.x; cam.y = world.player.y;
-    cam.zoom = Math.min(viewW / 1180, viewH / 760);
+    cam.zoom = Math.min(viewW / 1010, viewH / 650);
   } else {
     screen = 'title';
     cam.x = world.player.x + 90;
     cam.y = world.player.y - 20;
-    cam.zoom = Math.min(viewW / 1180, viewH / 760);
+    cam.zoom = Math.min(viewW / 1010, viewH / 650);
   }
   clock = 12.5;
   draw();

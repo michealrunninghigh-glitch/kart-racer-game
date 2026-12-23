@@ -5,7 +5,8 @@
 [![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/michealrunninghigh-glitch/kart-racer-game/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
 A complete kart racer in the browser: eight karts on a harbour circuit at
-dusk, three laps, drift-charged mini-turbos, item boxes that bend the race
+dusk — lanterns strung along both kerbs, headlights on, a gold YOU marker
+so you never lose your kart — three laps, drift-charged mini-turbos, item boxes that bend the race
 back toward the pack, a dirt shortcut through the lighthouse hairpin, and
 a podium with full results. No build step, no dependencies, no network —
 every sound is synthesised and every pixel is drawn by the game's own code.

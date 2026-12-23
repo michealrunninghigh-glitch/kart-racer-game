@@ -46,7 +46,7 @@ class Cam:
         self.x, self.y = spec["x"], spec["y"]
         self.zoom = spec["zoom"] * min(W / 1180, H / 760) / 1.0
         # shot-state zoom already carries the staging factor; match hud scale
-        self.zoom = spec["zoom"] * (W / 1280) * 1.02
+        self.zoom = spec["zoom"] * (W / 1280) * 1.19
 
     def __call__(self, x, y):
         return (W / 2 + (x - self.x) * self.zoom,
@@ -85,12 +85,12 @@ def draw_world(img, shot):
     d = ImageDraw.Draw(img, "RGBA")
     cam = Cam(shot["cam"])
     # Water and island.
-    d.rectangle([0, 0, W, H], fill=(14, 77, 110))
+    d.rectangle([0, 0, W, H], fill=(10, 46, 74))
     for i in range(46):
         x = -1750 + (i * 389) % 3400
         y = -1370 + (i * 613) % 2800
         a, b = cam(x, y), cam(x + 74, y)
-        d.line([a, b], fill=(140, 220, 255, 42), width=4)
+        d.line([a, b], fill=(255, 190, 110, 52), width=4)
     for (x, y, ang, c) in [(-260, 900, 0.3, "#e8b04b"), (180, 940, -0.2, "#d95f4b"),
                            (640, 900, 0.15, "#4ba3e8"), (-820, 860, 0.5, "#7ac74f")]:
         poly(d, cam, rot_pts(x, y, ang, [(-52, 0), (40, -17), (62, 0), (40, 17)]),
@@ -99,7 +99,7 @@ def draw_world(img, shot):
         r = cam.s(7)
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 243, 196))
     # Sand rim + grass with mown stripes.
-    for inset, color, rad in [(0, (230, 207, 154), 260), (46, (63, 158, 77), 220)]:
+    for inset, color, rad in [(0, (185, 141, 90), 260), (46, (30, 107, 74), 220)]:
         x0, y0 = cam(-1250 + inset, -950 + inset)
         x1, y1 = cam(1450 - inset, 950 - inset)
         d.rounded_rectangle([x0, y0, x1, y1], radius=cam.s(rad), fill=color)
@@ -131,7 +131,7 @@ def draw_world(img, shot):
             seg = pts[i:i + 4]
             if len(seg) > 1:
                 line(d, cam, seg, (247, 247, 242), cam.s(15))
-    poly(d, cam, ribbon(0), fill=(60, 65, 77))
+    poly(d, cam, ribbon(0), fill=(74, 80, 100))
     for side in (1, -1):
         pts = [(p["x"] + p["nx"] * side * (p["width"] / 2 - 5),
                 p["y"] + p["ny"] * side * (p["width"] / 2 - 5)) for p in POINTS]
@@ -141,6 +141,7 @@ def draw_world(img, shot):
         if len(seg) > 1:
             line(d, cam, seg, (255, 210, 62, 128), cam.s(5))
     draw_start(d, cam)
+    draw_lantern_string(d, cam)
     draw_pads_boxes(d, cam, shot)
     draw_decor(d, cam)
     for slick in shot["slicks"]:
@@ -191,6 +192,25 @@ def draw_start(d, cam):
         d.line(sp + [sp[0]], fill=(255, 255, 255, 140), width=2)
 
 
+def draw_lantern_string(d, cam):
+    cols = [(255, 179, 71), (255, 122, 89), (255, 210, 62), (255, 93, 143)]
+    for i in range(0, len(POINTS), 7):
+        p = POINTS[i]
+        for side in (1, -1):
+            x = p["x"] + p["nx"] * side * (p["width"] / 2 + 30)
+            y = p["y"] + p["ny"] * side * (p["width"] / 2 + 30)
+            cx, cy = cam(x, y)
+            halo = cam.s(34)
+            d.ellipse([cx - halo, cy - halo, cx + halo, cy + halo],
+                      fill=(255, 180, 90, 28))
+            rx, ry = cam.s(8.5), cam.s(11)
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry],
+                      fill=cols[(i // 7) % len(cols)])
+            rx, ry = cam.s(4), cam.s(6.5)
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry],
+                      fill=(255, 244, 200))
+
+
 def draw_pads_boxes(d, cam, shot):
     for pad in shot["pads"]:
         pts = rot_pts(pad["x"], pad["y"], pad["angle"],
@@ -223,6 +243,10 @@ def draw_decor(d, cam):
         placed += 1
         cx, cy = cam(x, y)
         if i % 4 == 0:
+            halo = cam.s(46)
+            d.ellipse([cx - halo, cy - cam.s(22) - halo,
+                       cx + halo, cy - cam.s(22) + halo],
+                      fill=(255, 170, 80, 24))
             d.line([cx, cy + cam.s(16), cx, cy - cam.s(14)],
                    fill=(74, 53, 32), width=3)
             r = cam.s(12)
@@ -235,10 +259,10 @@ def draw_decor(d, cam):
             d.ellipse([cx - r + 6, cy - r + 8, cx + r + 6, cy + r + 8],
                       fill=(0, 0, 0, 50))
             d.ellipse([cx - r, cy - r, cx + r, cy + r],
-                      fill=(44, 122, 60) if i % 3 else (53, 147, 74))
+                      fill=(20, 83, 45) if i % 3 else (27, 107, 58))
             r2 = cam.s(14)
             d.ellipse([cx - r2 - 6, cy - r2 - 6, cx + r2 - 6, cy + r2 - 6],
-                      fill=(70, 178, 94))
+                      fill=(46, 158, 91))
     # Lighthouse at the hairpin.
     hp = POINTS[TRACK["hairpin"]]
     lx, ly = cam(hp["x"] - 190, hp["y"] - 150)
@@ -256,9 +280,11 @@ def draw_decor(d, cam):
     gx, gy = cam(120, 790)
     gw, gh = cam.s(500), cam.s(92)
     d.rounded_rectangle([gx - gw / 2, gy - gh / 2, gx + gw / 2, gy + gh / 2],
-                        radius=10, fill=(91, 107, 124))
-    d.rounded_rectangle([gx - gw / 2, gy - gh / 2, gx + gw / 2, gy - gh / 2 + cam.s(20)],
+                        radius=10, fill=(51, 64, 79))
+    d.rounded_rectangle([gx - gw / 2, gy - gh / 2, gx + gw / 2, gy - gh / 2 + cam.s(26)],
                         radius=8, fill=(255, 210, 62))
+    d.text((gx, gy - gh / 2 + cam.s(13)), "* COMET KART GRAND PRIX *",
+           font=font(max(13, round(cam.s(19)))), fill=(34, 48, 62), anchor="mm")
     crowd = ["#ff5d8f", "#3e9b4f", "#7a5cff", "#ff8c1a",
              "#12b5a5", "#f2c418", "#e23b3b", "#1e7bff"]
     for r_ in range(3):
@@ -286,12 +312,23 @@ def draw_kart(d, cam, kart, scale=1.0, at=None, angle=None):
     ang = kart["angle"] if angle is None else angle
     z = cam.zoom * scale
 
+    ks = 1.24 if at is None else 1.0
+
     def P(local):
         return [(W / 2 + (px - cam.x) * cam.zoom if at is None else x + (px - kart["x"]) * scale,
                  H / 2 + (py - cam.y) * cam.zoom if at is None else y + (py - kart["y"]) * scale)
                 for px, py in rot_pts(kart["x"], kart["y"], ang,
-                                      [(lx, ly) for lx, ly in local])]
+                                      [(lx * ks, ly * ks) for lx, ly in local])]
 
+    if at is None:
+        # Headlight cone + player gold ring, mirroring render.js.
+        d.polygon(P([(24, -7), (128, -34), (128, 34), (24, 7)]),
+                  fill=(255, 236, 170, 52))
+        if kart.get("isPlayer"):
+            cx, cy = P([(0, 4)])[0]
+            rx, ry = 38 * z * ks, 27 * z * ks
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry],
+                      outline=(255, 210, 62), width=max(3, round(4 * z)))
     if kart.get("smoke", 0) > 0.05 or kart.get("drifting"):
         for side in (-1, 1):
             cx, cy = P([(-22, side * 15)])[0]
@@ -313,6 +350,8 @@ def draw_kart(d, cam, kart, scale=1.0, at=None, angle=None):
                      (wx + 8, wy + 5.5), (wx - 8, wy + 5.5)]), fill=(20, 22, 28))
     body = P([(-24, -16), (20, -16), (31, 0), (20, 16), (-24, 16)])
     d.polygon(body, fill=hex_rgb(kart["color"]))
+    d.line(body + [body[0]], fill=(10, 16, 26), width=max(2, round(3 * z)),
+           joint="curve")
     d.polygon(P([(-24, -5), (16, -5), (16, 5), (-24, 5)]),
               fill=hex_rgb(kart["accent"]))
     d.polygon(P([(-29, -19), (-21, -19), (-21, 19), (-29, 19)]), fill=(34, 48, 62))
@@ -338,9 +377,14 @@ def draw_kart(d, cam, kart, scale=1.0, at=None, angle=None):
                   outline=(190, 245, 255), width=3)
     if kart.get("isPlayer") and at is None:
         cx, cy = P([(0, 0)])[0]
-        d.polygon([(cx, cy - 33 * z), (cx - 9 * z, cy - 48 * z),
-                   (cx + 9 * z, cy - 48 * z)], fill=(255, 210, 62),
+        d.polygon([(cx, cy - 44 * z), (cx - 10 * z, cy - 58 * z),
+                   (cx + 10 * z, cy - 58 * z)], fill=(255, 210, 62),
                   outline=(34, 48, 62), width=2)
+        d.rounded_rectangle([cx - 27 * z, cy - 86 * z, cx + 27 * z, cy - 58 * z],
+                            radius=round(9 * z), fill=(255, 210, 62),
+                            outline=(34, 48, 62), width=2)
+        d.text((cx, cy - 72 * z), "YOU", font=font(max(13, round(19 * z))),
+               fill=(34, 48, 62), anchor="mm")
 
 
 ORDINAL = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"]
@@ -364,7 +408,7 @@ def fmt_time(sec):
     return f"{int(sec // 60)}:{sec % 60:04.1f}"
 
 
-def draw_hud(d, shot):
+def draw_hud(d, shot, minimap=True):
     karts = {k["name"]: k for k in shot["karts"]}
     player = next(k for k in shot["karts"] if k["isPlayer"])
     panel(d, 18, 16, 238, 92)
@@ -399,7 +443,8 @@ def draw_hud(d, shot):
                    fill=(255, 255, 255), anchor="ra")
     draw_item_slot(d, player)
     draw_speed(d, player)
-    draw_minimap(d, shot)
+    if minimap:
+        draw_minimap(d, shot)
     if player.get("drifting"):
         w, x, y = 300, W // 2 - 150, H - 64
         panel(d, x, y, w, 44)
@@ -501,6 +546,12 @@ def draw_countdown(d, shot):
                   outline=(12, 22, 32), width=4)
     d.text((cx, cy + 42), "GET READY...", font=font(24), fill=(255, 210, 62),
            anchor="mm")
+    d.text((cx, 62), "COMET KART", font=font(58), fill=(255, 210, 62),
+           anchor="mm", stroke_width=8, stroke_fill=(34, 48, 62))
+    d.text((cx, 104),
+           "Lantern Harbor Grand Prix - 8 karts, 3 laps, items & drift boost",
+           font=font(20), fill=(207, 233, 255), anchor="mm",
+           stroke_width=4, stroke_fill=(34, 48, 62))
 
 
 def draw_finish(img, shot):
@@ -566,13 +617,22 @@ def draw_finish(img, shot):
 
 def render(name, filename):
     shot = DATA["shots"][name]
-    img = Image.new("RGB", (W, H), (14, 77, 110))
+    img = Image.new("RGB", (W, H), (10, 46, 74))
     draw_world(img, shot)
+    # Dusk vignette, mirroring render.js.
+    vig = Image.new("L", (W // 4, H // 4), 0)
+    vd = ImageDraw.Draw(vig)
+    for i in range(60):
+        a = round(107 * (i / 60) ** 2)
+        vd.ellipse([-i * 3, -i * 2, W // 4 + i * 3, H // 4 + i * 2],
+                   outline=a, width=4)
+    vig = vig.resize((W, H)).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(60))
+    img = Image.composite(Image.new("RGB", (W, H), (4, 12, 28)), img, vig)
     d = ImageDraw.Draw(img, "RGBA")
     if shot["screen"] == "finished":
         draw_finish(img, shot)
     else:
-        draw_hud(d, shot)
+        draw_hud(d, shot, minimap=shot["screen"] != "countdown")
         if shot["screen"] == "countdown":
             draw_countdown(d, shot)
     out = os.path.join(ROOT, "screenshots", filename)

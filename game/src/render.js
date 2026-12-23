@@ -19,8 +19,8 @@ export function updateCamera(cam, kart, dt, viewW, viewH) {
   const k = 1 - Math.exp(-dt * 4.2);
   cam.x += (tx - cam.x) * k;
   cam.y += (ty - cam.y) * k;
-  const speedZoom = 1.06 - clamp(Math.abs(kart.speed) / 460, 0, 1) * 0.22;
-  const fit = Math.min(viewW / 1180, viewH / 760);
+  const speedZoom = 1.12 - clamp(Math.abs(kart.speed) / 460, 0, 1) * 0.24;
+  const fit = Math.min(viewW / 1010, viewH / 650);
   cam.zoom += (fit * speedZoom - cam.zoom) * Math.min(1, dt * 2.4);
   if (cam.shake > 0) cam.shake = Math.max(0, cam.shake - dt * 2.6);
 }
@@ -64,7 +64,7 @@ function buildRibbons() {
 export function drawWorld(ctx, world, cam, viewW, viewH, time) {
   if (!ribbons) buildRibbons();
   ctx.save();
-  ctx.fillStyle = '#0e4d6e';
+  ctx.fillStyle = '#0a2e4a';
   ctx.fillRect(0, 0, viewW, viewH);
   const shakeX = cam.shake ? (Math.random() - 0.5) * cam.shake * 14 : 0;
   const shakeY = cam.shake ? (Math.random() - 0.5) * cam.shake * 14 : 0;
@@ -84,13 +84,20 @@ export function drawWorld(ctx, world, cam, viewW, viewH, time) {
   const sorted = [...world.karts].sort((a, b) => a.y - b.y);
   for (const kart of sorted) drawKart(ctx, kart, time);
   ctx.restore();
+  // Dusk vignette: darkened corners make the lit track pop in thumbnails.
+  const vg = ctx.createRadialGradient(viewW / 2, viewH / 2, viewH * 0.42,
+    viewW / 2, viewH / 2, viewH * 0.95);
+  vg.addColorStop(0, 'rgba(4,12,28,0)');
+  vg.addColorStop(1, 'rgba(4,12,28,0.42)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, viewW, viewH);
 }
 
 function drawHarbour(ctx, time) {
   // Water with slow-moving light streaks around the island circuit.
-  ctx.fillStyle = '#0e4d6e';
+  ctx.fillStyle = '#0a2e4a';
   ctx.fillRect(WORLD.minX - 900, WORLD.minY - 900, 4800, 3800);
-  ctx.strokeStyle = 'rgba(140,220,255,0.16)';
+  ctx.strokeStyle = 'rgba(255,190,110,0.20)';
   ctx.lineWidth = 5;
   ctx.lineCap = 'round';
   for (let i = 0; i < 46; i++) {
@@ -118,10 +125,10 @@ function drawHarbour(ctx, time) {
 
 function drawGround(ctx) {
   // Island: sand rim, then grass. The track ribbons paint over the middle.
-  ctx.fillStyle = '#e6cf9a';
+  ctx.fillStyle = '#b98d5a';
   roundRect(ctx, WORLD.minX, WORLD.minY, WORLD.maxX - WORLD.minX, WORLD.maxY - WORLD.minY, 260);
   ctx.fill();
-  ctx.fillStyle = '#3f9e4d';
+  ctx.fillStyle = '#1e6b4a';
   roundRect(ctx, WORLD.minX + 46, WORLD.minY + 46, WORLD.maxX - WORLD.minX - 92, WORLD.maxY - WORLD.minY - 92, 220);
   ctx.fill();
   // Mown stripes on the infield.
@@ -181,7 +188,7 @@ function drawTrack(ctx, time) {
   ctx.restore();
   ctx.setLineDash([]);
   // Asphalt with a subtle centre wear line and edge lines.
-  ctx.fillStyle = '#3c414d';
+  ctx.fillStyle = '#4a5064';
   ctx.fill(ribbons.asphalt);
   ctx.strokeStyle = 'rgba(255,255,255,0.75)';
   ctx.lineWidth = 4;
@@ -205,6 +212,30 @@ function drawTrack(ctx, time) {
   ctx.setLineDash([]);
   drawStartLine(ctx);
   drawGridSlots(ctx);
+  drawLanternString(ctx, time);
+}
+
+// Glowing paper lanterns strung along both kerbs: the harbour festival
+// look that names the circuit, readable even in a shrunk screenshot.
+function drawLanternString(ctx, time) {
+  const cols = ['#ffb347', '#ff7a59', '#ffd23e', '#ff5d8f'];
+  for (let i = 0; i < TRACK.count; i += 7) {
+    const p = TRACK.points[i];
+    for (const side of [1, -1]) {
+      const x = p.x + p.nx * side * (p.width / 2 + 30);
+      const y = p.y + p.ny * side * (p.width / 2 + 30);
+      const glow = 0.65 + Math.sin(time * 2.6 + i * 1.3 + side) * 0.35;
+      const halo = ctx.createRadialGradient(x, y, 2, x, y, 34);
+      halo.addColorStop(0, `rgba(255,180,90,${0.5 * glow})`);
+      halo.addColorStop(1, 'rgba(255,180,90,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(x, y, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = cols[((i / 7) | 0) % cols.length];
+      ctx.beginPath(); ctx.ellipse(x, y, 8.5, 11, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,244,200,0.95)';
+      ctx.beginPath(); ctx.ellipse(x, y, 4, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
 }
 
 function drawStartLine(ctx) {
@@ -329,6 +360,11 @@ function drawDecor(ctx, time) {
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(x, y + 16); ctx.lineTo(x, y - 14); ctx.stroke();
       const glow = 0.75 + Math.sin(time * 2.4 + i) * 0.25;
+      const halo = ctx.createRadialGradient(x, y - 22, 2, x, y - 22, 46);
+      halo.addColorStop(0, `rgba(255,170,80,${0.45 * glow})`);
+      halo.addColorStop(1, 'rgba(255,170,80,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(x, y - 22, 46, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = `rgba(255,166,66,${glow})`;
       ctx.beginPath(); ctx.ellipse(x, y - 22, 11, 14, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,220,150,0.9)';
@@ -336,9 +372,9 @@ function drawDecor(ctx, time) {
     } else {
       ctx.fillStyle = 'rgba(0,0,0,0.2)';
       ctx.beginPath(); ctx.ellipse(x + 7, y + 9, 24, 10, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = i % 3 ? '#2c7a3c' : '#35934a';
+      ctx.fillStyle = i % 3 ? '#14532d' : '#1b6b3a';
       ctx.beginPath(); ctx.arc(x, y, 23, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#46b25e';
+      ctx.fillStyle = '#2e9e5b';
       ctx.beginPath(); ctx.arc(x - 7, y - 7, 14, 0, Math.PI * 2); ctx.fill();
     }
   }
@@ -369,10 +405,14 @@ function drawDecor(ctx, time) {
   // Grandstand along the start straight, full of coloured dots.
   ctx.save();
   ctx.translate(120, 790);
-  ctx.fillStyle = '#5b6b7c';
+  ctx.fillStyle = '#33404f';
   roundRect(ctx, -250, -46, 500, 92, 12); ctx.fill();
   ctx.fillStyle = '#ffd23e';
-  roundRect(ctx, -250, -46, 500, 20, 10); ctx.fill();
+  roundRect(ctx, -250, -46, 500, 26, 10); ctx.fill();
+  ctx.fillStyle = '#22303e';
+  ctx.font = 'bold 21px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('★ COMET KART GRAND PRIX ★', 0, -26);
   const crowd = ['#ff5d8f', '#3e9b4f', '#7a5cff', '#ff8c1a', '#12b5a5', '#f2c418', '#e23b3b', '#1e7bff'];
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 34; c++) {
@@ -412,6 +452,24 @@ function drawComet(ctx, comet, time) {
 export function drawKart(ctx, kart, time) {
   ctx.save();
   ctx.translate(kart.x, kart.y);
+  ctx.scale(1.24, 1.24);
+  // Headlight cone: dusk racing reads instantly, direction is obvious.
+  ctx.save();
+  ctx.rotate(kart.angle);
+  const beam = ctx.createLinearGradient(24, 0, 128, 0);
+  beam.addColorStop(0, 'rgba(255,236,170,0.34)');
+  beam.addColorStop(1, 'rgba(255,236,170,0)');
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(24, -7); ctx.lineTo(128, -34); ctx.lineTo(128, 34); ctx.lineTo(24, 7);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  if (kart.isPlayer) {
+    // Gold ring under the player kart, pulsing so it is never lost.
+    ctx.strokeStyle = `rgba(255,210,62,${0.75 + Math.sin(time * 5) * 0.25})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(0, 4, 38, 27, 0, 0, Math.PI * 2); ctx.stroke();
+  }
   // Drift smoke and boost flames sit under the body.
   if (kart.smoke > 0.05 || kart.drifting) {
     ctx.fillStyle = 'rgba(240,240,240,0.4)';
@@ -453,9 +511,12 @@ export function drawKart(ctx, kart, time) {
     ctx.fillStyle = '#14161c';
     ctx.restore();
   }
-  // Body shell with accent stripe and nose cone.
+  // Body shell with accent stripe and nose cone, dark outline for pop.
   ctx.fillStyle = kart.color;
   roundRect(ctx, -24, -16, 48, 32, 11); ctx.fill();
+  ctx.strokeStyle = 'rgba(10,16,26,0.85)';
+  ctx.lineWidth = 3;
+  roundRect(ctx, -24, -16, 48, 32, 11); ctx.stroke();
   ctx.fillStyle = kart.accent;
   roundRect(ctx, -24, -5, 40, 10, 5); ctx.fill();
   ctx.fillStyle = kart.color;
@@ -508,16 +569,22 @@ export function drawKart(ctx, kart, time) {
     ctx.restore();
   }
   if (kart.isPlayer) {
-    // A bouncing marker so the player never loses their own kart.
+    // Bouncing YOU pill so the player never loses their own kart.
     const bob = Math.sin(time * 5) * 4;
     ctx.fillStyle = '#ffd23e';
     ctx.strokeStyle = '#22303e';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(kart.x, kart.y - 33 + bob);
-    ctx.lineTo(kart.x - 9, kart.y - 48 + bob);
-    ctx.lineTo(kart.x + 9, kart.y - 48 + bob);
+    ctx.moveTo(kart.x, kart.y - 44 + bob);
+    ctx.lineTo(kart.x - 10, kart.y - 58 + bob);
+    ctx.lineTo(kart.x + 10, kart.y - 58 + bob);
     ctx.closePath(); ctx.fill(); ctx.stroke();
+    roundRect(ctx, kart.x - 27, kart.y - 86 + bob, 54, 28, 9);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#22303e';
+    ctx.font = 'bold 19px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('YOU', kart.x, kart.y - 66 + bob);
   }
 }
 

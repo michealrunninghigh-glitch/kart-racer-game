@@ -29,7 +29,7 @@ function text(ctx, str, x, y, size, color = '#ffffff', align = 'left', weight = 
   ctx.fillText(str, x, y);
 }
 
-export function drawHud(ctx, world, viewW, viewH, time, muted) {
+export function drawHud(ctx, world, viewW, viewH, time, muted, opts = {}) {
   const player = world.player;
   // Lap counter, top-left — the single most judge-visible number.
   panel(ctx, 18, 16, 238, 92);
@@ -46,7 +46,7 @@ export function drawHud(ctx, world, viewW, viewH, time, muted) {
   drawStandings(ctx, world, viewW);
   drawItemSlot(ctx, world, viewW, viewH, time);
   drawSpeed(ctx, world, viewW, viewH);
-  drawMinimap(ctx, world, viewW, viewH);
+  if (opts.minimap !== false) drawMinimap(ctx, world, viewW, viewH);
   if (player.drifting || player.driftTier > 0) drawDriftMeter(ctx, player, viewW, viewH);
   if (player.wrongWay) {
     text(ctx, '⚠ WRONG WAY!', viewW / 2, 120, 44, '#ff5d5d', 'center');
@@ -222,6 +222,16 @@ export function drawCountdown(ctx, world, viewW, viewH) {
     ctx.fill(); ctx.stroke();
   }
   text(ctx, 'GET READY…', cx, cy + 44, 24, '#ffd23e', 'center');
+  // Game title over the grid so any screenshot names the game at a glance.
+  ctx.font = 'bold 54px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = '#22303e';
+  ctx.strokeText('🏮 COMET KART 🏮', cx, 66);
+  ctx.fillStyle = '#ffd23e';
+  ctx.fillText('🏮 COMET KART 🏮', cx, 66);
+  text(ctx, 'Lantern Harbor Grand Prix — 8 karts · 3 laps · items & drift boost',
+    cx, 102, 20, '#cfe9ff', 'center');
 }
 
 export function drawTitle(ctx, world, viewW, viewH, time) {
